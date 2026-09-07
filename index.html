@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABW / ABW 홍콩 정산 통합 대시보드</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #131b2e;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-purple: #8b5cf6;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --glass-bg: rgba(15, 23, 42, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 24px 20px 80px;
+            background-image: 
+                radial-gradient(at 10% 10%, rgba(139, 92, 246, 0.12) 0px, transparent 50%),
+                radial-gradient(at 90% 10%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+                radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .title-group h1 {
+            font-size: 26px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+            line-height: 1.3;
+        }
+
+        .title-group p {
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(139, 92, 246, 0.18);
+            color: #c4b5fd;
+            border: 1px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-share {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-share:hover {
+            background: rgba(59, 130, 246, 0.35);
+            transform: translateY(-1px);
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 18px 20px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--card-accent, var(--accent-purple));
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.5);
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            word-break: break-all;
+        }
+
+        .kpi-subtext {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Visual Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .chart-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            height: 360px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .chart-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+            min-height: 0;
+        }
+
+        /* Filter Controls */
+        .controls-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .control-input, .control-select {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+            height: 42px;
+        }
+
+        .control-input:focus, .control-select:focus {
+            border-color: var(--accent-purple);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            height: 42px;
+            white-space: nowrap;
+        }
+
+        .btn-reset:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Table Card */
+        .table-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .table-header-tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .table-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .table-info strong {
+            color: var(--accent-cyan);
+        }
+
+        .view-mode-toggle {
+            display: flex;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 2px;
+        }
+
+        .view-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .view-btn.active {
+            background: var(--accent-purple);
+            color: #ffffff;
+        }
+
+        .scroll-hint {
+            display: none;
+            font-size: 11px;
+            color: var(--text-muted);
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 550px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13px;
+            min-width: 680px;
+        }
+
+        thead {
+            position: sticky;
+            top: 0;
+            background: #1e293b;
+            z-index: 10;
+        }
+
+        th {
+            padding: 12px 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            color: var(--text-primary);
+        }
+
+        td {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        tbody tr:hover {
+            background-color: rgba(255, 255, 255, 0.04);
+        }
+
+        .buyer-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .buyer-abw { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .buyer-abw-hk { background: rgba(236, 72, 153, 0.2); color: #fbcfe8; border: 1px solid rgba(236, 72, 153, 0.3); }
+
+        .amount-cell {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            text-align: right;
+            color: #34d399;
+        }
+
+        /* Mobile Card List View */
+        .cards-list-view {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 550px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-right: 4px;
+        }
+
+        .data-card-item {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: border-color 0.2s;
+        }
+
+        .data-card-item:hover {
+            border-color: rgba(139, 92, 246, 0.4);
+        }
+
+        .data-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .data-card-month {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .data-card-body {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .data-card-brand {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .data-card-amount {
+            font-size: 16px;
+            font-weight: 700;
+            color: #34d399;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .data-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 6px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 36px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Toast Message */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid var(--accent-purple);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive Mobile Breakdown */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .chart-card {
+                height: 320px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 16px 12px 60px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+                margin-bottom: 18px;
+            }
+
+            .title-group h1 {
+                font-size: 20px;
+            }
+
+            .title-group p {
+                font-size: 12px;
+            }
+
+            .header-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                margin-bottom: 18px;
+            }
+
+            .kpi-card {
+                padding: 14px 12px;
+                border-radius: 12px;
+            }
+
+            .kpi-label {
+                font-size: 11px;
+                margin-bottom: 4px;
+            }
+
+            .kpi-value {
+                font-size: 18px;
+            }
+
+            .kpi-subtext {
+                font-size: 10px;
+            }
+
+            .chart-card {
+                padding: 14px;
+                height: 280px;
+                border-radius: 14px;
+            }
+
+            .chart-title {
+                font-size: 14px;
+            }
+
+            .controls-card {
+                padding: 14px;
+                border-radius: 14px;
+            }
+
+            .controls-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .control-group:first-child {
+                grid-column: span 2;
+            }
+
+            .btn-reset {
+                grid-column: span 2;
+            }
+
+            .table-card {
+                padding: 14px;
+                border-radius: 14px;
+            }
+
+            .scroll-hint {
+                display: flex;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .kpi-value {
+                font-size: 16px;
+            }
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+            .control-group:first-child {
+                grid-column: span 1;
+            }
+            .btn-reset {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="title-group">
+                <h1>ABW / ABW 홍콩 정산 통합 대시보드</h1>
+                <p>2025년 10월 ~ 2026년 09월 (총 12개월분 결제리스트 전수 분석)</p>
+            </div>
+            <div class="header-actions">
+                <div class="badge-tag">
+                    ✨ 전체 437건 집계완료
+                </div>
+                <button class="btn-share" onclick="copyShareUrl()">
+                    📱 링크 복사
+                </button>
+            </div>
+        </header>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card" style="--card-accent: #8b5cf6;">
+                <div class="kpi-label">총 정산 금액</div>
+                <div class="kpi-value" id="kpi-total-amount">₩0</div>
+                <div class="kpi-subtext">필터링 총 결제액</div>
+            </div>
+            <div class="kpi-card" style="--card-accent: #3b82f6;">
+                <div class="kpi-label">총 정산 건수</div>
+                <div class="kpi-value" id="kpi-total-count">0건</div>
+                <div class="kpi-subtext">추출 거래 내역 건수</div>
+            </div>
+            <div class="kpi-card" style="--card-accent: #10b981;">
+                <div class="kpi-label">평균 건당 금액</div>
+                <div class="kpi-value" id="kpi-avg-amount">₩0</div>
+                <div class="kpi-subtext">건당 평균 거래액</div>
+            </div>
+            <div class="kpi-card" style="--card-accent: #f59e0b;">
+                <div class="kpi-label">최고 거래 브랜드</div>
+                <div class="kpi-value" id="kpi-top-brand">-</div>
+                <div class="kpi-subtext" id="kpi-top-brand-amt">₩0</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">📊 월별 정산 금액 추이</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="monthChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">🍩 구매자별 금액 비중</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="buyerChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="controls-card">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>🔎 통합 검색</label>
+                    <input type="text" id="searchInput" class="control-input" placeholder="브랜드명, 일자, 파일명 검색...">
+                </div>
+                <div class="control-group">
+                    <label>📅 월 선택</label>
+                    <select id="monthSelect" class="control-select">
+                        <option value="">전체 월 (12개월)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>🏢 구매자 선택</label>
+                    <select id="buyerSelect" class="control-select">
+                        <option value="">전체 구매자</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>🏷️ 브랜드 선택</label>
+                    <select id="brandSelect" class="control-select">
+                        <option value="">전체 브랜드</option>
+                    </select>
+                </div>
+                <button class="btn-reset" onclick="resetFilters()">🔄 필터 초기화</button>
+            </div>
+        </div>
+
+        <!-- Data Table & Card View -->
+        <div class="table-card">
+            <div class="table-header-tools">
+                <div class="table-info">
+                    조회 결과: <strong id="filterCount">0</strong>건 (총 <strong id="filterAmount">₩0</strong>)
+                </div>
+                <div class="view-mode-toggle">
+                    <button class="view-btn active" id="viewBtnTable" onclick="switchView('table')">📊 표 보기</button>
+                    <button class="view-btn" id="viewBtnCard" onclick="switchView('card')">📱 카드 보기</button>
+                </div>
+            </div>
+            
+            <div class="scroll-hint" id="scrollHint">
+                👉 표를 좌우로 스크롤하여 상세 정보를 확인하세요
+            </div>
+
+            <!-- Table View -->
+            <div class="table-wrapper" id="tableViewContainer">
+                <table>
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('month')">연월 ⇳</th>
+                            <th onclick="sortTable('date')">일자/상세 ⇳</th>
+                            <th onclick="sortTable('buyer')">구매자 ⇳</th>
+                            <th onclick="sortTable('brand')">브랜드 ⇳</th>
+                            <th onclick="sortTable('amount')" style="text-align: right;">금액(원) ⇳</th>
+                            <th>원본파일명</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Card List View (Mobile optimized) -->
+            <div class="cards-list-view" id="cardViewContainer">
+                <!-- Javascript will inject data-card-items here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Component -->
+    <div id="toast" class="toast">
+        ✅ 주소가 클립보드에 복사되었습니다!
+    </div>
+
+    <script>
+        const rawData = [{"id":1,"month":"2025년 10월","date":"10월13일확정","buyer":"ABW","brand":"메디큐브","amount":13810419,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":2,"month":"2025년 10월","date":"10월13일확정","buyer":"ABW","brand":"라운드랩","amount":7956850,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":3,"month":"2025년 10월","date":"10월13일확정","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":4,"month":"2025년 10월","date":"10월13일확정","buyer":"ABW","brand":"아누아","amount":89885640,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":10},{"id":5,"month":"2025년 10월","date":"10월14일확정","buyer":"ABW","brand":"아누아","amount":160096020,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":16},{"id":6,"month":"2025년 10월","date":"10월14일확정","buyer":"ABW","brand":"티르티르","amount":12404200,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":22},{"id":7,"month":"2025년 10월","date":"10월15일확정","buyer":"ABW","brand":"셀리맥스","amount":36055359,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":30},{"id":8,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"메디큐브","amount":14529375,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":35},{"id":9,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"에이프릴스킨","amount":1318275,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":36},{"id":10,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"티르티르","amount":15434500,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":40},{"id":11,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"아누아","amount":17539080,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":46},{"id":12,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"메디큐브 기기","amount":21954660,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":49},{"id":13,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"메디큐브 기기","amount":81545880,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":50},{"id":14,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"라운드랩","amount":2009700,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":55},{"id":15,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"아누아","amount":22815000,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":60},{"id":16,"month":"2025년 10월","date":"10월20일확정","buyer":"ABW","brand":"아누아","amount":220600224,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":61},{"id":17,"month":"2025년 10월","date":"10월21일확정","buyer":"ABW","brand":"메디큐브","amount":2299374,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":68},{"id":18,"month":"2025년 10월","date":"10월21일확정","buyer":"ABW","brand":"아누아","amount":249148380,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":70},{"id":19,"month":"2025년 10월","date":"10월21일확정","buyer":"ABW","brand":"메디큐브","amount":834624,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":76},{"id":20,"month":"2025년 10월","date":"10월21일확정","buyer":"ABW","brand":"닥터멜라신","amount":6522960,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":78},{"id":21,"month":"2025년 10월","date":"10월22일확정","buyer":"ABW","brand":"ANUA","amount":56142060,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":22,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"이퀠베리","amount":22164350,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":84},{"id":23,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"메디큐브","amount":3060099,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":87},{"id":24,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"아누아","amount":21783840,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":25,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"라운드랩","amount":3454220,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":102},{"id":26,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"라운드랩","amount":16123140,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":103},{"id":27,"month":"2025년 10월","date":"10월23일확정","buyer":"ABW","brand":"라운드랩","amount":5445000,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":104},{"id":28,"month":"2025년 10월","date":"10월29일확정","buyer":"ABW","brand":"라운드랩","amount":990000,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":112},{"id":29,"month":"2025년 10월","date":"10월29일확정","buyer":"ABW","brand":"라운드랩","amount":6621120,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":113},{"id":30,"month":"2025년 10월","date":"10월29일확정","buyer":"ABW","brand":"메디큐브","amount":8909838,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":119},{"id":31,"month":"2025년 10월","date":"10월29일확정","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":120},{"id":32,"month":"2025년 10월","date":"10월29일확정","buyer":"ABW","brand":"하루하루원더","amount":6128136,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":122},{"id":33,"month":"2025년 10월","date":"10월31일확정","buyer":"ABW","brand":"티르티르","amount":6330000,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":128},{"id":34,"month":"2025년 10월","date":"10월31일확정","buyer":"ABW","brand":"티르티르","amount":3514200,"filename":"@@ST 2025 10월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":129},{"id":35,"month":"2025년 11월","date":"11월3일 확정","buyer":"ABW","brand":"메디큐브","amount":5458320,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":36,"month":"2025년 11월","date":"11월3일 확정","buyer":"ABW","brand":"라운드랩","amount":4803920,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":37,"month":"2025년 11월","date":"11월3일 확정","buyer":"ABW","brand":"아누아","amount":76135800,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":14},{"id":38,"month":"2025년 11월","date":"11월3일 확정","buyer":"ABW","brand":"아누아","amount":75917400,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":15},{"id":39,"month":"2025년 11월","date":"11월5일 확정","buyer":"ABW","brand":"메디큐브","amount":3412962,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":21},{"id":40,"month":"2025년 11월","date":"11월5일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":22},{"id":41,"month":"2025년 11월","date":"11월5일 확정","buyer":"ABW","brand":"라운드랩","amount":2200000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":25},{"id":42,"month":"2025년 11월","date":"11월6일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":807975,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":29},{"id":43,"month":"2025년 11월","date":"11월11일 확정","buyer":"ABW","brand":"티르티르","amount":1266000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":36},{"id":44,"month":"2025년 11월","date":"11월11일 확정","buyer":"ABW","brand":"티르티르","amount":1266000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":37},{"id":45,"month":"2025년 11월","date":"11월11일 확정","buyer":"ABW","brand":"셀리맥스","amount":2044032,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":39},{"id":46,"month":"2025년 11월","date":"11월11일 확정","buyer":"ABW","brand":"셀리맥스","amount":46331042,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":40},{"id":47,"month":"2025년 11월","date":"11월11일 확정","buyer":"ABW","brand":"셀리맥스","amount":16378440,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":41},{"id":48,"month":"2025년 11월","date":"11월13일 확정","buyer":"ABW","brand":"하루하루원더","amount":8974476,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":59},{"id":49,"month":"2025년 11월","date":"11월13일 확정","buyer":"ABW","brand":"메디큐브","amount":13986000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":64},{"id":50,"month":"2025년 11월","date":"11월17일 확정","buyer":"ABW","brand":"티르티르","amount":1266000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":75},{"id":51,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"메디큐브","amount":9774324,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":77},{"id":52,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":78},{"id":53,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"티르티르","amount":1899000,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":54,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"모에브","amount":807144,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":83},{"id":55,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"이퀠베리","amount":26674339,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":85},{"id":56,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"이퀠베리","amount":1496009,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":86},{"id":57,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"셀리맥스","amount":2606840,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":88},{"id":58,"month":"2025년 11월","date":"11월18일 확정","buyer":"ABW","brand":"라운드랩","amount":5302960,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":59,"month":"2025년 11월","date":"11월24일 확정","buyer":"ABW","brand":"하루하루원더","amount":1853280,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":102},{"id":60,"month":"2025년 11월","date":"11월24일 확정","buyer":"ABW","brand":"케이시크릿","amount":2162700,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":105},{"id":61,"month":"2025년 11월","date":"11월25일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":1113305,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":62,"month":"2025년 11월","date":"11월25일 확정","buyer":"ABW","brand":"메디큐브","amount":23935338,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":110},{"id":63,"month":"2025년 11월","date":"11월25일 확정","buyer":"ABW","brand":"이퀠베리","amount":5611248,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":116},{"id":64,"month":"2025년 11월","date":"11월25일 확정","buyer":"ABW","brand":"셀리맥스","amount":575100,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":118},{"id":65,"month":"2025년 11월","date":"11월26일 확정","buyer":"ABW","brand":"닥터멜라신","amount":1516320,"filename":"@@ST 2025 11월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":125},{"id":66,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"셀리맥스","amount":5751000,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":67,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"티르티르","amount":4518000,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":68,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"이퀠베리","amount":2386068,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":69,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"메디큐브","amount":993195,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":10},{"id":70,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"에이프리스킨","amount":1973160,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":11},{"id":71,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"닥터멜라신","amount":29844900,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":13},{"id":72,"month":"2025년 12월","date":"12월01일 확정","buyer":"ABW","brand":"닥터멜라신","amount":22331620,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":14},{"id":73,"month":"2025년 12월","date":"12월02일 확정","buyer":"ABW","brand":"메디큐브","amount":10426374,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":17},{"id":74,"month":"2025년 12월","date":"12월10일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":35},{"id":75,"month":"2025년 12월","date":"12월11일 확정","buyer":"ABW","brand":"닥터엘시아","amount":40464000,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":43},{"id":76,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"이퀠베리","amount":4208436,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":77,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"모에브","amount":2172160,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":48},{"id":78,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"퓨리토서울","amount":4478260,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":49},{"id":79,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"메디큐브","amount":730968,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":50},{"id":80,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"휩드","amount":960480,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":51},{"id":81,"month":"2025년 12월","date":"12월16일 확정","buyer":"ABW","brand":"셀리맥스","amount":8814600,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":52},{"id":82,"month":"2025년 12월","date":"12월17일 확정","buyer":"ABW","brand":"아렌시아","amount":5896800,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":60},{"id":83,"month":"2025년 12월","date":"12월22일 확정","buyer":"ABW","brand":"이퀠베리","amount":4208436,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":71},{"id":84,"month":"2025년 12월","date":"12월22일 확정","buyer":"ABW","brand":"모에브","amount":10257268,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":72},{"id":85,"month":"2025년 12월","date":"12월24일 확정","buyer":"ABW","brand":"모에브","amount":1342384,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":86,"month":"2025년 12월","date":"12월24일 확정","buyer":"ABW","brand":"모에브","amount":4760124,"filename":"@@ST 2025 12월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":87,"month":"2026년 01월","date":"01월05일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":3231900,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":8},{"id":88,"month":"2026년 01월","date":"01월05일 확정","buyer":"ABW","brand":"휩드","amount":480240,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":9},{"id":89,"month":"2026년 01월","date":"01월05일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":403988,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":10},{"id":90,"month":"2026년 01월","date":"01월09일 확정","buyer":"ABW","brand":"아누아","amount":22226920,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":19},{"id":91,"month":"2026년 01월","date":"01월12일 확정","buyer":"ABW","brand":"휩드","amount":1186800,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":21},{"id":92,"month":"2026년 01월","date":"01월12일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":1211963,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":22},{"id":93,"month":"2026년 01월","date":"01월12일 확정","buyer":"ABW","brand":"메디큐브","amount":38208240,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":23},{"id":94,"month":"2026년 01월","date":"01월13일 확정","buyer":"ABW","brand":"홍콩 아누아","amount":12154.4,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":30},{"id":95,"month":"2026년 01월","date":"01월16일 확정","buyer":"ABW","brand":"에이프릴스킨","amount":1615950,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":38},{"id":96,"month":"2026년 01월","date":"01월16일 확정","buyer":"ABW","brand":"아렌시아","amount":4140000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":39},{"id":97,"month":"2026년 01월","date":"01월16일 확정","buyer":"ABW","brand":"아누아","amount":894594.24,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":40},{"id":98,"month":"2026년 01월","date":"01월16일 확정","buyer":"ABW","brand":"메디큐브","amount":1975000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":41},{"id":99,"month":"2026년 01월","date":"01월19일 확정","buyer":"ABW","brand":"모에브","amount":17685935,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":43},{"id":100,"month":"2026년 01월","date":"01월19일 확정","buyer":"ABW","brand":"모에브","amount":4220140,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":44},{"id":101,"month":"2026년 01월","date":"01월19일 확정","buyer":"ABW","brand":"모에브","amount":4109335,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":45},{"id":102,"month":"2026년 01월","date":"01월19일 확정","buyer":"ABW","brand":"모에브","amount":12433026,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":46},{"id":103,"month":"2026년 01월","date":"01월19일 확정","buyer":"ABW","brand":"모에브","amount":8643343,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":47},{"id":104,"month":"2026년 01월","date":"01월16일 확정","buyer":"ABW","brand":"메디큐브  홍콩","amount":75600000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":50},{"id":105,"month":"2026년 01월","date":"01월20일 확정","buyer":"ABW","brand":"메디큐브  홍콩","amount":37800000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":64},{"id":106,"month":"2026년 01월","date":"01월20일 확정","buyer":"ABW","brand":"닥터멜라신","amount":14402020,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":66},{"id":107,"month":"2026년 01월","date":"1월21일","buyer":"ABW","brand":"메디큐브 홍콩","amount":292656000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":72},{"id":108,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":9888897,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":74},{"id":109,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":5597400,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":75},{"id":110,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":11158840,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":76},{"id":111,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":4035850,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":77},{"id":112,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":5556032,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":78},{"id":113,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":5401830,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":79},{"id":114,"month":"2026년 01월","date":"01월21일 확정","buyer":"ABW","brand":"모에브","amount":1005264,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":80},{"id":115,"month":"2026년 01월","date":"01월22일 확정","buyer":"ABW","brand":"모에브","amount":3154198,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":87},{"id":116,"month":"2026년 01월","date":"01월22일 확정","buyer":"ABW","brand":"모에브","amount":11745404,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":88},{"id":117,"month":"2026년 01월","date":"01월22일 확정","buyer":"ABW","brand":"닥터멜라신","amount":20804700,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":91},{"id":118,"month":"2026년 01월","date":"01월22일 확정","buyer":"ABW","brand":"모에브","amount":5153470,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":101},{"id":119,"month":"2026년 01월","date":"01월23일 확정","buyer":"ABW","brand":"모에브","amount":7947520,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":103},{"id":120,"month":"2026년 01월","date":"01월26일 확정","buyer":"ABW","brand":"모에브","amount":11632548,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":108},{"id":121,"month":"2026년 01월","date":"01월26일 확정","buyer":"ABW","brand":"하루하루원더","amount":5578320,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":109},{"id":122,"month":"2026년 01월","date":"01월27일 확정","buyer":"ABW","brand":"메디큐브","amount":23233770,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":113},{"id":123,"month":"2026년 01월","date":"01월27일 확정","buyer":"ABW","brand":"메디큐브","amount":33946668,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":114},{"id":124,"month":"2026년 01월","date":"01월28일 확정","buyer":"ABW","brand":"모에브","amount":12549215,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":118},{"id":125,"month":"2026년 01월","date":"01월28일 확정","buyer":"ABW","brand":"메디큐브","amount":1580040,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":122},{"id":126,"month":"2026년 01월","date":"01월28일 확정","buyer":"ABW","brand":"홍콩 메디큐브","amount":126000000,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":124},{"id":127,"month":"2026년 01월","date":"01월29일 확정","buyer":"ABW","brand":"모에브","amount":6237999,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":136},{"id":128,"month":"2026년 01월","date":"01월29일 확정","buyer":"ABW","brand":"닥터멜라신","amount":5955600,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":139},{"id":129,"month":"2026년 01월","date":"01월29일 확정","buyer":"ABW","brand":"VT","amount":7583752,"filename":"@@ST 2026 01월 결제리스트@@대표님용 (1).xlsx","sheet":"Sheet1","row_no":141},{"id":130,"month":"2026년 02월","date":"2월2일","buyer":"ABW","brand":"휩드","amount":1200600,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":131,"month":"2026년 02월","date":"2월2일","buyer":"ABW","brand":"메디테라피","amount":12295800,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":132,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"모에브","amount":1881637,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":9},{"id":133,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"모에브","amount":950287,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":10},{"id":134,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"에이프릴스킨","amount":403987.5,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":12},{"id":135,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"메디큐브","amount":24598350,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":13},{"id":136,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"아누아","amount":14060520,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":19},{"id":137,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"아누아","amount":14060520,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":20},{"id":138,"month":"2026년 02월","date":"2월4일","buyer":"ABW","brand":"모에브","amount":10125320,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":22},{"id":139,"month":"2026년 02월","date":"2월3일","buyer":"ABW","brand":"메디큐브 홍콩","amount":30240000,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":24},{"id":140,"month":"2026년 02월","date":"2월4일","buyer":"ABW","brand":"메디테라피","amount":50808000,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":27},{"id":141,"month":"2026년 02월","date":"2월4일","buyer":"ABW","brand":"더블도어","amount":10195200,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":30},{"id":142,"month":"2026년 02월","date":"2월4일","buyer":"ABW","brand":"모에브","amount":7906420,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":33},{"id":143,"month":"2026년 02월","date":"2월9일","buyer":"ABW","brand":"에이프릴스킨","amount":403988,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":144,"month":"2026년 02월","date":"2월9일","buyer":"ABW","brand":"모에브","amount":4612414,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":49},{"id":145,"month":"2026년 02월","date":"2월9일","buyer":"ABW","brand":"메디큐브","amount":818748,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":56},{"id":146,"month":"2026년 02월","date":"2월10일","buyer":"ABW","brand":"닥터엘시아","amount":9886300,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":58},{"id":147,"month":"2026년 02월","date":"2월10일","buyer":"ABW","brand":"아렌시아","amount":2406300,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":62},{"id":148,"month":"2026년 02월","date":"2월10일","buyer":"ABW","brand":"셀리맥스","amount":4917900,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":64},{"id":149,"month":"2026년 02월","date":"2월10일","buyer":"ABW","brand":"닥터엘시아","amount":21964200,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":66},{"id":150,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"아누아","amount":21090780,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":151,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"모에브","amount":5243496,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":82},{"id":152,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"모에브","amount":13361768,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":86},{"id":153,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"닥터멜라신","amount":9323380,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":89},{"id":154,"month":"2026년 02월","date":"2월23일","buyer":"ABW","brand":"아비브","amount":3604480,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":155,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"모에브","amount":496720,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":92},{"id":156,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"모에브","amount":2328375,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":93},{"id":157,"month":"2026년 02월","date":"2월23일","buyer":"abw","brand":"모에브","amount":1695057,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":94},{"id":158,"month":"2026년 02월","date":"2월24일","buyer":"abw","brand":"닥터멜라신","amount":9378580,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":98},{"id":159,"month":"2026년 02월","date":"2월24일","buyer":"ABW","brand":"닥터엘시아","amount":2909400,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":99},{"id":160,"month":"2026년 02월","date":"2월24일","buyer":"abw","brand":"에이프릴스킨","amount":4754295,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":101},{"id":161,"month":"2026년 02월","date":"2월24일","buyer":"abw","brand":"닥터엘시아","amount":3546000,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":103},{"id":162,"month":"2026년 02월","date":"2월25일","buyer":"abw","brand":"모에브","amount":3421159,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":107},{"id":163,"month":"2026년 02월","date":"2월25일","buyer":"ABW","brand":"모에브","amount":1737497,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":164,"month":"2026년 02월","date":"2월26일","buyer":"abw","brand":"메디테라피","amount":4234000,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":117},{"id":165,"month":"2026년 02월","date":"2월26일","buyer":"ABW","brand":"메디테라피","amount":28791200,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":118},{"id":166,"month":"2026년 02월","date":"2월26일","buyer":"ABW","brand":"메디테라피","amount":20709760,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":119},{"id":167,"month":"2026년 02월","date":"2월26일","buyer":"ABW","brand":"메디테라피","amount":37260000,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":120},{"id":168,"month":"2026년 02월","date":"2월27일","buyer":"abw","brand":"모에브","amount":5057846,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":126},{"id":169,"month":"2026년 02월","date":"2월27일","buyer":"ABW","brand":"모에브","amount":8456640,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":127},{"id":170,"month":"2026년 02월","date":"2월27일","buyer":"ABW","brand":"모에브","amount":1679220,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":128},{"id":171,"month":"2026년 02월","date":"2월27일","buyer":"ABW","brand":"모에브","amount":932900,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":129},{"id":172,"month":"2026년 02월","date":"2월27일","buyer":"ABW","brand":"모에브","amount":3440406,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":130},{"id":173,"month":"2026년 02월","date":"2월27일","buyer":"abw","brand":"닥터엘시아","amount":1118800,"filename":"@@ST 2026 02월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":133},{"id":174,"month":"2026년 03월","date":"3월3일","buyer":"ABW","brand":"모에브","amount":6789376,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":175,"month":"2026년 03월","date":"3월3일","buyer":"ABW","brand":"메디테라피","amount":7790600,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":7},{"id":176,"month":"2026년 03월","date":"3월3일","buyer":"ABW","brand":"케이시크릿","amount":5472000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":10},{"id":177,"month":"2026년 03월","date":"3월5일","buyer":"ABW","brand":"VT","amount":6422400,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":14},{"id":178,"month":"2026년 03월","date":"3월5일","buyer":"ABW","brand":"MOEV","amount":2136240,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":15},{"id":179,"month":"2026년 03월","date":"3월5일","buyer":"ABW","brand":"MOEV","amount":1676700,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":16},{"id":180,"month":"2026년 03월","date":"3월5일","buyer":"ABW","brand":"닥터엘시아","amount":587200,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":20},{"id":181,"month":"2026년 03월","date":"3월6일","buyer":"ABW","brand":"모애브","amount":3006240,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":22},{"id":182,"month":"2026년 03월","date":"3월6일","buyer":"ABW","brand":"닥터엘시아","amount":5297200,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":23},{"id":183,"month":"2026년 03월","date":"3월6일","buyer":"ABW","brand":"닥터멜라신","amount":35170460,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":24},{"id":184,"month":"2026년 03월","date":"3월6일","buyer":"ABW","brand":"메디테라피","amount":2284800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":25},{"id":185,"month":"2026년 03월","date":"3월6일","buyer":"ABW","brand":"닥터엘시아","amount":388800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":26},{"id":186,"month":"2026년 03월","date":"3월9일","buyer":"ABW","brand":"닥터엘시아","amount":2892800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":33},{"id":187,"month":"2026년 03월","date":"3월9일","buyer":"ABW","brand":"모에브","amount":2441430,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":34},{"id":188,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"닥터멜라신","amount":7946400,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":42},{"id":189,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"메디테라피","amount":9588400,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":43},{"id":190,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"모에브","amount":10985490,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":44},{"id":191,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"닥터엘시아","amount":1886400,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":45},{"id":192,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"모에브","amount":6681960,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":46},{"id":193,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"모에브","amount":1086750,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":194,"month":"2026년 03월","date":"3월12일","buyer":"ABW","brand":"닥터엘시아","amount":1145999,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":48},{"id":195,"month":"2026년 03월","date":"3월13일","buyer":"ABW","brand":"셀리맥스","amount":6036600,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":60},{"id":196,"month":"2026년 03월","date":"3월13일","buyer":"ABW","brand":"닥터멜라신","amount":15931080,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":68},{"id":197,"month":"2026년 03월","date":"3월19일","buyer":"ABW  홍콩","brand":"메디큐브","amount":341380,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":73},{"id":198,"month":"2026년 03월","date":"3월19일","buyer":"ABW  홍콩","brand":"쿠폰","amount":-34138,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":74},{"id":199,"month":"2026년 03월","date":"3월25일","buyer":"ABW  홍콩","brand":"메디큐브","amount":393120000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":77},{"id":200,"month":"2026년 03월","date":"3월23일","buyer":"abw","brand":"닥터엘시아","amount":5667300,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":88},{"id":201,"month":"2026년 03월","date":"3월23일","buyer":"ABW","brand":"휩드","amount":289800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":89},{"id":202,"month":"2026년 03월","date":"3월23일","buyer":"ABW","brand":"모에브","amount":16547200,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":203,"month":"2026년 03월","date":"3월23일","buyer":"ABW","brand":"센텔리안","amount":3840000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":91},{"id":204,"month":"2026년 03월","date":"3월23일","buyer":"ABW","brand":"센텔리안","amount":2862400,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":92},{"id":205,"month":"2026년 03월","date":"3월24일","buyer":"abw","brand":"vt","amount":7175700,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":95},{"id":206,"month":"2026년 03월","date":"3월25일","buyer":"abw","brand":"메디테라피","amount":1040000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":106},{"id":207,"month":"2026년 03월","date":"3월25일","buyer":"abw","brand":"메디테라피","amount":1307200,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":107},{"id":208,"month":"2026년 03월","date":"3월25일","buyer":"abw","brand":"메디테라피","amount":13770600,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":209,"month":"2026년 03월","date":"3월25일","buyer":"abw","brand":"메디테라피","amount":7623000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":109},{"id":210,"month":"2026년 03월","date":"3월25일","buyer":"abw","brand":"메디테라피","amount":1694000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":110},{"id":211,"month":"2026년 03월","date":"3월26일","buyer":"abw","brand":"메디테라피","amount":494100,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":112},{"id":212,"month":"2026년 03월","date":"3월26일","buyer":"ABW","brand":"메디테라피","amount":5964800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":113},{"id":213,"month":"2026년 03월","date":"","buyer":"ABW","brand":"센텔리안","amount":6458000,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":115},{"id":214,"month":"2026년 03월","date":"3월27일","buyer":"abw","brand":"VT","amount":11679680,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":122},{"id":215,"month":"2026년 03월","date":"3월27일","buyer":"abw","brand":"VT","amount":8917600,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":123},{"id":216,"month":"2026년 03월","date":"3월30일","buyer":"abw","brand":"모에브","amount":19186950,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":125},{"id":217,"month":"2026년 03월","date":"3월30일","buyer":"ABW","brand":"모에브","amount":10592850,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":126},{"id":218,"month":"2026년 03월","date":"3월30일","buyer":"ABW","brand":"모에브","amount":14727100,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":127},{"id":219,"month":"2026년 03월","date":"3월30일","buyer":"ABW","brand":"모에브","amount":58099170,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":128},{"id":220,"month":"2026년 03월","date":"3월30일","buyer":"ABW","brand":"모에브","amount":3962280,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":129},{"id":221,"month":"2026년 03월","date":"3월30일","buyer":"ABW","brand":"메디테라피","amount":2872800,"filename":"@@ST 2026 03월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":130},{"id":222,"month":"2026년 04월","date":"4월1일","buyer":"ABW","brand":"모에브","amount":745200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":223,"month":"2026년 04월","date":"4월1일","buyer":"ABW","brand":"메디테라피","amount":1507200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":5},{"id":224,"month":"2026년 04월","date":"4월1일","buyer":"ABW","brand":"닥터엘시아","amount":1569600,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":225,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"닥터엘시아","amount":2267000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":7},{"id":226,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":10205490,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":227,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"메디테라피","amount":2236800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":9},{"id":228,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"센텔리안","amount":3840000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":10},{"id":229,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":4818480,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":11},{"id":230,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":1738800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":12},{"id":231,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":3663900,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":26},{"id":232,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":1987200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":27},{"id":233,"month":"2026년 04월","date":"4월3일","buyer":"ABW","brand":"모에브","amount":2533500,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":28},{"id":234,"month":"2026년 04월","date":"4월6일","buyer":"ABW","brand":"닥터멜락신","amount":2587200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":37},{"id":235,"month":"2026년 04월","date":"4월8일","buyer":"ABW","brand":"하루하루원더","amount":10301280,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":236,"month":"2026년 04월","date":"4월9일","buyer":"ABW","brand":"메디테라피","amount":4032200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":55},{"id":237,"month":"2026년 04월","date":"4월9일","buyer":"ABW","brand":"센텔리안","amount":455400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":56},{"id":238,"month":"2026년 04월","date":"4월9일","buyer":"ABW","brand":"횝드","amount":289800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":58},{"id":239,"month":"2026년 04월","date":"4월9일","buyer":"ABW","brand":"메디테라피","amount":22022000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":59},{"id":240,"month":"2026년 04월","date":"4월10일","buyer":"ABW","brand":"vt","amount":8048320,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":64},{"id":241,"month":"2026년 04월","date":"4월10일","buyer":"ABW","brand":"모에브","amount":11569200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":65},{"id":242,"month":"2026년 04월","date":"4월10일","buyer":"ABW","brand":"모에브","amount":9889800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":66},{"id":243,"month":"2026년 04월","date":"4월13일","buyer":"ABW","brand":"모에브","amount":933000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":70},{"id":244,"month":"2026년 04월","date":"4월13일","buyer":"ABW","brand":"닥터엘시아","amount":21179000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":72},{"id":245,"month":"2026년 04월","date":"4월14일","buyer":"ABW","brand":"모에브","amount":3779160,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":74},{"id":246,"month":"2026년 04월","date":"4월15일","buyer":"ABW","brand":"NIDA","amount":943800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":79},{"id":247,"month":"2026년 04월","date":"","buyer":"ABW","brand":"MOEV","amount":1620960,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":248,"month":"2026년 04월","date":"4월15일","buyer":"abw","brand":"닥터엘시아","amount":4029600,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":87},{"id":249,"month":"2026년 04월","date":"4월16일","buyer":"abw 홍콩","brand":"홍콩 메디큐브","amount":108360000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":250,"month":"2026년 04월","date":"4월16일","buyer":"abw","brand":"셀리맥스","amount":5811000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":93},{"id":251,"month":"2026년 04월","date":"4월16일","buyer":"ABW","brand":"센텔리안","amount":2433400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":94},{"id":252,"month":"2026년 04월","date":"4월16일","buyer":"ABW","brand":"닥터멜라신","amount":6432400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":95},{"id":253,"month":"2026년 04월","date":"4월17일","buyer":"abw","brand":"닥터엘시아","amount":10170000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":96},{"id":254,"month":"2026년 04월","date":"4월17일","buyer":"ABW","brand":"셀리맥스","amount":575400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":97},{"id":255,"month":"2026년 04월","date":"4월17일","buyer":"ABW","brand":"셀리맥스","amount":1150800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":98},{"id":256,"month":"2026년 04월","date":"4월20일","buyer":"abw","brand":"셀리맥스","amount":11340000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":99},{"id":257,"month":"2026년 04월","date":"4월17일","buyer":"abw","brand":"닥터엘시아","amount":1572000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":106},{"id":258,"month":"2026년 04월","date":"4월20일","buyer":"abw","brand":"VT","amount":3738240,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":259,"month":"2026년 04월","date":"4월20일","buyer":"abw","brand":"셀리맥스","amount":1150800,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":110},{"id":260,"month":"2026년 04월","date":"4월21일","buyer":"abw","brand":"셀리맥스","amount":1021200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":111},{"id":261,"month":"2026년 04월","date":"4월21일","buyer":"abw","brand":"셀리맥스","amount":6804000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":112},{"id":262,"month":"2026년 04월","date":"4월21일","buyer":"abw","brand":"닥터멜라신","amount":3708200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":114},{"id":263,"month":"2026년 04월","date":"4월21일","buyer":"ABW","brand":"메디테라피","amount":3728000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":115},{"id":264,"month":"2026년 04월","date":"4월21일","buyer":"ABW","brand":"메디테라피","amount":494100,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":116},{"id":265,"month":"2026년 04월","date":"4월22일","buyer":"abw","brand":"닥터멜라신","amount":1701840,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":121},{"id":266,"month":"2026년 04월","date":"4월23일","buyer":"abw","brand":"니다","amount":504000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":125},{"id":267,"month":"2026년 04월","date":"4월23일","buyer":"abw","brand":"모에브","amount":10363050,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":130},{"id":268,"month":"2026년 04월","date":"4월23일","buyer":"abw","brand":"vt","amount":1246400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":131},{"id":269,"month":"2026년 04월","date":"4월27일","buyer":"abw","brand":"메디테라피","amount":1694000,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":138},{"id":270,"month":"2026년 04월","date":"4월27일","buyer":"ABW","brand":"닥터멜라신","amount":2867400,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":139},{"id":271,"month":"2026년 04월","date":"4월28일","buyer":"abw","brand":"닥터엘시아","amount":9593200,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":141},{"id":272,"month":"2026년 04월","date":"4월28일","buyer":"ABW","brand":"모에브","amount":11642360,"filename":"@@ST 2026 04월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":142},{"id":273,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"메디테라피","amount":829600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":274,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"메디테라피","amount":414800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":5},{"id":275,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"센텔리안","amount":9600000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":276,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"모에브","amount":5470800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":7},{"id":277,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"모에브","amount":776160,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":278,"month":"2026년 05월","date":"5월6일","buyer":"ABW","brand":"모에브","amount":1242000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":9},{"id":279,"month":"2026년 05월","date":"5월8일","buyer":"abw 홍콩","brand":"메디큐브 기기","amount":252000000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":15},{"id":280,"month":"2026년 05월","date":"5월7일","buyer":"ABW","brand":"닥터멜라신","amount":11653580,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":19},{"id":281,"month":"2026년 05월","date":"5월7일","buyer":"ABW","brand":"셀리맥스","amount":7938000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":20},{"id":282,"month":"2026년 05월","date":"5월11일","buyer":"ABW","brand":"닥터엘시아","amount":4260400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":32},{"id":283,"month":"2026년 05월","date":"5월12일","buyer":"ABW","brand":"셀리맥스","amount":11340000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":35},{"id":284,"month":"2026년 05월","date":"5월12일","buyer":"ABW","brand":"닥터엘시아","amount":4526800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":36},{"id":285,"month":"2026년 05월","date":"5월12일","buyer":"ABW","brand":"메디테라피","amount":829600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":37},{"id":286,"month":"2026년 05월","date":"5월12일","buyer":"ABW","brand":"닥터엘시아","amount":18941600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":38},{"id":287,"month":"2026년 05월","date":"5월15일","buyer":"ABW","brand":"메디테라피","amount":1244400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":40},{"id":288,"month":"2026년 05월","date":"5월15일","buyer":"ABW","brand":"닥터멜라신","amount":6902800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":41},{"id":289,"month":"2026년 05월","date":"5월15일","buyer":"ABW","brand":"휩드","amount":600600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":42},{"id":290,"month":"2026년 05월","date":"5월15일","buyer":"ABW","brand":"메디테라피","amount":2617600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":43},{"id":291,"month":"2026년 05월","date":"5월15일","buyer":"ABW","brand":"닥터엘시아","amount":1379600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":44},{"id":292,"month":"2026년 05월","date":"","buyer":"ABW","brand":"센텔리안","amount":455400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":46},{"id":293,"month":"2026년 05월","date":"","buyer":"ABW","brand":"센텔리안","amount":1878200,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":294,"month":"2026년 05월","date":"5월18일","buyer":"ABW","brand":"닥터멜라신","amount":2923020,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":52},{"id":295,"month":"2026년 05월","date":"5월18일","buyer":"ABW","brand":"센텔리안","amount":7270400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":57},{"id":296,"month":"2026년 05월","date":"5월18일","buyer":"ABW","brand":"메디테라피","amount":372800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":58},{"id":297,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"닥터엘시아","amount":1174000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":74},{"id":298,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"닥터엘시아","amount":2373600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":75},{"id":299,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":12291400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":76},{"id":300,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":3656280,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":77},{"id":301,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":2284800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":78},{"id":302,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"메디테라피","amount":1906000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":79},{"id":303,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"닥터엘시아","amount":4882200,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":304,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":14217000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":305,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":7923680,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":82},{"id":306,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":1453400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":83},{"id":307,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":20938980,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":84},{"id":308,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":3437280,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":85},{"id":309,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":1005300,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":86},{"id":310,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":3944250,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":87},{"id":311,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":3604800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":88},{"id":312,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":652350,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":89},{"id":313,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":5216400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":90},{"id":314,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":1155960,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":91},{"id":315,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":5754000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":92},{"id":316,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"셀리맥스","amount":5720400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":93},{"id":317,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"모에브","amount":1005300,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":94},{"id":318,"month":"2026년 05월","date":"5월22일","buyer":"ABW","brand":"메디테라피","amount":6710400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":95},{"id":319,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"닥터멜라신","amount":6767900,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":105},{"id":320,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"셀리맥스","amount":3657000,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":106},{"id":321,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"셀리맥스","amount":2406600,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":107},{"id":322,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"닥터엘시아","amount":1631400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":323,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"vt","amount":1228800,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":109},{"id":324,"month":"2026년 05월","date":"5월27일","buyer":"ABW","brand":"vt","amount":3686400,"filename":"@@ST 2026 05월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":110},{"id":325,"month":"2026년 06월","date":"6월4일","buyer":"abw","brand":"닥터엘시아","amount":14616600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":326,"month":"2026년 06월","date":"6월4일","buyer":"abw","brand":"모에브","amount":2010600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":7},{"id":327,"month":"2026년 06월","date":"6월4일","buyer":"abw","brand":"닥터멜라신","amount":2587200,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":8},{"id":328,"month":"2026년 06월","date":"6월4일","buyer":"abw","brand":"닥터엘시아","amount":4377600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":9},{"id":329,"month":"2026년 06월","date":"6월5일","buyer":"abw","brand":"닥터멜라신","amount":3618940,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":11},{"id":330,"month":"2026년 06월","date":"6월8일","buyer":"abw","brand":"닥터엘시아","amount":31378200,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":13},{"id":331,"month":"2026년 06월","date":"6월8일","buyer":"abw","brand":"닥터멜라신","amount":137700,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":14},{"id":332,"month":"2026년 06월","date":"6월10일","buyer":"abw","brand":"모에브","amount":14305200,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":23},{"id":333,"month":"2026년 06월","date":"6월10일","buyer":"abw","brand":"모에브","amount":5593200,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":24},{"id":334,"month":"2026년 06월","date":"6월10일","buyer":"abw","brand":"모에브","amount":7397400,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":25},{"id":335,"month":"2026년 06월","date":"6월10일","buyer":"abw","brand":"모에브","amount":3540300,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":26},{"id":336,"month":"2026년 06월","date":"6월10일","buyer":"abw","brand":"모에브","amount":7676700,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":27},{"id":337,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"닥터멜락신","amount":11801220,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":33},{"id":338,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"닥터엘시아","amount":26315100,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":40},{"id":339,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"모에브","amount":3934020,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":41},{"id":340,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"셀리맥스","amount":237600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":42},{"id":341,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"셀리맥스","amount":13240080,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":43},{"id":342,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"셀리맥스","amount":1592680,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":44},{"id":343,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"셀리맥스","amount":11340000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":45},{"id":344,"month":"2026년 06월","date":"6월11일","buyer":"abw","brand":"셀리맥스","amount":11340000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":46},{"id":345,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"셀리맥스","amount":7938000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":47},{"id":346,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"셀리맥스","amount":3620880,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":48},{"id":347,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"셀리맥스","amount":3889440,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":49},{"id":348,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"셀리맥스","amount":11440800,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":50},{"id":349,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"셀리맥스","amount":4420800,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":51},{"id":350,"month":"2026년 06월","date":"6월12일","buyer":"abw","brand":"닥터멜락신","amount":2047240,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":52},{"id":351,"month":"2026년 06월","date":"6월15일","buyer":"abw","brand":"셀리맥스","amount":575400,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":58},{"id":352,"month":"2026년 06월","date":"6월15일","buyer":"abw","brand":"셀리맥스","amount":2301600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":59},{"id":353,"month":"2026년 06월","date":"6월16일","buyer":"abw","brand":"셀리맥스","amount":6245400,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":61},{"id":354,"month":"2026년 06월","date":"6월16일","buyer":"abw","brand":"닥터멜라신","amount":1263600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":62},{"id":355,"month":"2026년 06월","date":"6월16일","buyer":"abw","brand":"셀리맥스","amount":2268000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":66},{"id":356,"month":"2026년 06월","date":"6월16일","buyer":"abw","brand":"닥터엘시아","amount":1069200,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":67},{"id":357,"month":"2026년 06월","date":"6월18일","buyer":"abw","brand":"닥터엘시아","amount":2503800,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":72},{"id":358,"month":"2026년 06월","date":"6월18일","buyer":"abw","brand":"모에브","amount":1844370,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":73},{"id":359,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"닥터멜락신","amount":5955600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":360,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"셀리맥스","amount":2877000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":361,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"셀리맥스","amount":2877000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":82},{"id":362,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"닥터엘시아","amount":4040000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":83},{"id":363,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"닥터엘시아","amount":13455600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":84},{"id":364,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"모에브","amount":4244640,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":85},{"id":365,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"닥터엘시아","amount":38010800,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":86},{"id":366,"month":"2026년 06월","date":"6월19일","buyer":"abw","brand":"닥터엘시아","amount":27641000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":87},{"id":367,"month":"2026년 06월","date":"6월22일","buyer":"abw","brand":"닥터멜락신","amount":4621600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":88},{"id":368,"month":"2026년 06월","date":"6월22일","buyer":"abw","brand":"모에브","amount":3540600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":89},{"id":369,"month":"2026년 06월","date":"6월23일","buyer":"abw","brand":"닥터엘시아","amount":9946000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":100},{"id":370,"month":"2026년 06월","date":"6월23일","buyer":"abw","brand":"닥터엘시아","amount":990000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":101},{"id":371,"month":"2026년 06월","date":"6월26일","buyer":"abw","brand":"닥터멜락신","amount":43122240,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":106},{"id":372,"month":"2026년 06월","date":"6월25일","buyer":"abw","brand":"닥터멜락신","amount":107851566,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":373,"month":"2026년 06월","date":"6월25일","buyer":"abw","brand":"닥터엘시아","amount":8859300,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":109},{"id":374,"month":"2026년 06월","date":"6월26일","buyer":"abw","brand":"센텔리안","amount":2880000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":121},{"id":375,"month":"2026년 06월","date":"6월26일","buyer":"abw","brand":"셀리맥스","amount":4473790,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":122},{"id":376,"month":"2026년 06월","date":"6월26일","buyer":"abw","brand":"모에브","amount":1980990,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":123},{"id":377,"month":"2026년 06월","date":"6월26일","buyer":"abw","brand":"셀리맥스","amount":15876000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":124},{"id":378,"month":"2026년 06월","date":"6월29일","buyer":"abw","brand":"모에브","amount":1966470,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":130},{"id":379,"month":"2026년 06월","date":"6월30일","buyer":"abw","brand":"닥터엘시아","amount":1137773000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":132},{"id":380,"month":"2026년 06월","date":"6월30일","buyer":"abw","brand":"vt","amount":11289600,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":133},{"id":381,"month":"2026년 06월","date":"6월30일","buyer":"abw","brand":"센텔리안","amount":3513120,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":135},{"id":382,"month":"2026년 06월","date":"6월30일","buyer":"abw","brand":"센텔리안","amount":455400,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":136},{"id":383,"month":"2026년 06월","date":"6월30일","buyer":"abw","brand":"닥터엘시아","amount":150000000,"filename":"@@ST 2026 06월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":143},{"id":384,"month":"2026년 07월","date":"7월2일","buyer":"abw","brand":"센텔리안","amount":3792800,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":4},{"id":385,"month":"2026년 07월","date":"7월2일","buyer":"abw","brand":"모에브","amount":6887240,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":5},{"id":386,"month":"2026년 07월","date":"7월2일","buyer":"abw","brand":"닥터멜락신","amount":2449440,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":387,"month":"2026년 07월","date":"7월2일","buyer":"abw","brand":"닥터멜락신","amount":8335656,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":7},{"id":388,"month":"2026년 07월","date":"7월3일","buyer":"ABW","brand":"아누아 재고","amount":36468000,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":12},{"id":389,"month":"2026년 07월","date":"7월3일","buyer":"ABW","brand":"vt","amount":1449840,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":18},{"id":390,"month":"2026년 07월","date":"7월6일","buyer":"abw","brand":"모에브","amount":9429270,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":24},{"id":391,"month":"2026년 07월","date":"7월6일","buyer":"abw","brand":"모에브","amount":15881340,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":25},{"id":392,"month":"2026년 07월","date":"7월6일","buyer":"abw","brand":"모에브","amount":12122790,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":26},{"id":393,"month":"2026년 07월","date":"7월6일","buyer":"abw","brand":"모에브","amount":933000,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":27},{"id":394,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"셀리맥스","amount":7666800,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":35},{"id":395,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"셀리맥스","amount":17360400,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":36},{"id":396,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"닥터멜락신","amount":821340,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":37},{"id":397,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"모에브","amount":7021800,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":38},{"id":398,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"모에브","amount":993600,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":39},{"id":399,"month":"2026년 07월","date":"7월7일","buyer":"abw","brand":"닥터멜락신","amount":850172.4,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":40},{"id":400,"month":"2026년 07월","date":"7월8일","buyer":"ABW","brand":"닥터멜락신 재고","amount":44971200,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":53},{"id":401,"month":"2026년 07월","date":"7월8일","buyer":"ABW","brand":"닥터멜락신","amount":8272152,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":56},{"id":402,"month":"2026년 07월","date":"7월14일","buyer":"abw","brand":"센텔리안","amount":54391200,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":69},{"id":403,"month":"2026년 07월","date":"7월15일","buyer":"abw","brand":"vt","amount":1102500,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":71},{"id":404,"month":"2026년 07월","date":"7월15일","buyer":"abw","brand":"센텔리안","amount":9600000,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":72},{"id":405,"month":"2026년 07월","date":"7월16일","buyer":"abw","brand":"닥터엘시아","amount":2269200,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":80},{"id":406,"month":"2026년 07월","date":"7월21일","buyer":"abw","brand":"닥터멜락신","amount":24190488,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":86},{"id":407,"month":"2026년 07월","date":"7월21일","buyer":"abw","brand":"닥터멜락신","amount":9915678,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":87},{"id":408,"month":"2026년 07월","date":"7월23일","buyer":"abw","brand":"닥터엘시아","amount":3072400,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":100},{"id":409,"month":"2026년 07월","date":"7월24일","buyer":"abw","brand":"닥터엘시아","amount":5004200,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":104},{"id":410,"month":"2026년 07월","date":"7월28일","buyer":"abw","brand":"닥터멜락신 재고","amount":69552000,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":108},{"id":411,"month":"2026년 07월","date":"7월29일","buyer":"abw","brand":"모에브","amount":6650920,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":117},{"id":412,"month":"2026년 07월","date":"7월29일","buyer":"abw","brand":"닥터엘시아","amount":14690400,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":118},{"id":413,"month":"2026년 07월","date":"7월30일","buyer":"abw","brand":"닥터엘시아","amount":2770800,"filename":"@@ST 2026 07월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":123},{"id":414,"month":"2026년 08월","date":"8월3일","buyer":"abw","brand":"닥터메락신","amount":11909268,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":6},{"id":415,"month":"2026년 08월","date":"8월5일","buyer":"abw","brand":"닥터엘시아","amount":3512400,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":13},{"id":416,"month":"2026년 08월","date":"8월6일","buyer":"abw","brand":"닥터엘시아","amount":5575800,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":17},{"id":417,"month":"2026년 08월","date":"8월7일","buyer":"abw","brand":"모에브","amount":2379030,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":19},{"id":418,"month":"2026년 08월","date":"8월10일","buyer":"abw","brand":"닥터메락신","amount":10356444,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":27},{"id":419,"month":"2026년 08월","date":"8월12일","buyer":"abw","brand":"모에브","amount":8628900,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":31},{"id":420,"month":"2026년 08월","date":"8월14일","buyer":"ABW","brand":"닥터멜락신 재고","amount":39327600,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":42},{"id":421,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터엘시아","amount":11257600,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":51},{"id":422,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"모에브","amount":745200,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":52},{"id":423,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터엘시아","amount":4161000,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":53},{"id":424,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"모에브","amount":760000,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":54},{"id":425,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터멜락신","amount":8009820,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":55},{"id":426,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터엘시아","amount":4318000,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":56},{"id":427,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터멜락신","amount":8232912,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":57},{"id":428,"month":"2026년 08월","date":"8월20일","buyer":"abw","brand":"닥터엘시아","amount":3481200,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":58},{"id":429,"month":"2026년 08월","date":"8월25일","buyer":"ABW","brand":"센텔리안","amount":13440000,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":65},{"id":430,"month":"2026년 08월","date":"8월26일","buyer":"ABW","brand":"닥터엘시아","amount":9088500,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":68},{"id":431,"month":"2026년 08월","date":"8월27일","buyer":"abw","brand":"닥터엘시아","amount":1959100,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":77},{"id":432,"month":"2026년 08월","date":"8월27일","buyer":"abw","brand":"닥터멜락신 재고","amount":75529800,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":79},{"id":433,"month":"2026년 08월","date":"8월28일","buyer":"abw","brand":"닥터멜라신","amount":3727836,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":81},{"id":434,"month":"2026년 08월","date":"8월28일","buyer":"abw","brand":"모에브","amount":2235600,"filename":"@@ST 2026 08월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":82},{"id":435,"month":"2026년 09월","date":"9월2일","buyer":"abw","brand":"모에브","amount":248400,"filename":"@@ST 2026 09월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":12},{"id":436,"month":"2026년 09월","date":"9월2일","buyer":"abw","brand":"니다","amount":6133000,"filename":"@@ST 2026 09월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":13},{"id":437,"month":"2026년 09월","date":"9월3일","buyer":"abw","brand":"휩드","amount":4459200,"filename":"@@ST 2026 09월 결제리스트@@대표님용.xlsx","sheet":"Sheet1","row_no":15}];
+
+        let currentData = [...rawData];
+        let sortCol = 'month';
+        let sortAsc = true;
+
+        let monthChartInst = null;
+        let buyerChartInst = null;
+
+        // Initialize Page
+        document.addEventListener('DOMContentLoaded', () => {
+            populateDropdowns();
+            setupCharts();
+            render();
+
+            // Event Listeners
+            document.getElementById('searchInput').addEventListener('input', applyFilters);
+            document.getElementById('monthSelect').addEventListener('change', applyFilters);
+            document.getElementById('buyerSelect').addEventListener('change', applyFilters);
+            document.getElementById('brandSelect').addEventListener('change', applyFilters);
+        });
+
+        function populateDropdowns() {
+            const months = [...new Set(rawData.map(d => d.month))].sort();
+            const buyers = [...new Set(rawData.map(d => d.buyer))].sort();
+            const brands = [...new Set(rawData.map(d => d.brand))].sort();
+
+            const monthSel = document.getElementById('monthSelect');
+            months.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                monthSel.appendChild(opt);
+            });
+
+            const buyerSel = document.getElementById('buyerSelect');
+            buyers.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                buyerSel.appendChild(opt);
+            });
+
+            const brandSel = document.getElementById('brandSelect');
+            brands.forEach(b => {
+                const opt = document.createElement('option');
+                opt.value = b;
+                opt.textContent = b;
+                brandSel.appendChild(opt);
+            });
+        }
+
+        function applyFilters() {
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+            const selectedMonth = document.getElementById('monthSelect').value;
+            const selectedBuyer = document.getElementById('buyerSelect').value;
+            const selectedBrand = document.getElementById('brandSelect').value;
+
+            currentData = rawData.filter(item => {
+                const matchSearch = !search || 
+                    item.brand.toLowerCase().includes(search) || 
+                    item.buyer.toLowerCase().includes(search) || 
+                    item.date.toLowerCase().includes(search) ||
+                    item.filename.toLowerCase().includes(search);
+                
+                const matchMonth = !selectedMonth || item.month === selectedMonth;
+                const matchBuyer = !selectedBuyer || item.buyer === selectedBuyer;
+                const matchBrand = !selectedBrand || item.brand === selectedBrand;
+
+                return matchSearch && matchMonth && matchBuyer && matchBrand;
+            });
+
+            render();
+        }
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('monthSelect').value = '';
+            document.getElementById('buyerSelect').value = '';
+            document.getElementById('brandSelect').value = '';
+            currentData = [...rawData];
+            render();
+        }
+
+        function sortTable(col) {
+            if (sortCol === col) {
+                sortAsc = !sortAsc;
+            } else {
+                sortCol = col;
+                sortAsc = true;
+            }
+
+            currentData.sort((a, b) => {
+                let valA = a[col];
+                let valB = b[col];
+
+                if (typeof valA === 'string') valA = valA.toLowerCase();
+                if (typeof valB === 'string') valB = valB.toLowerCase();
+
+                if (valA < valB) return sortAsc ? -1 : 1;
+                if (valA > valB) return sortAsc ? 1 : -1;
+                return 0;
+            });
+
+            renderTable();
+        }
+
+        function render() {
+            renderKPIs();
+            renderTable();
+            updateCharts();
+        }
+
+        function renderKPIs() {
+            const totalAmt = currentData.reduce((sum, item) => sum + item.amount, 0);
+            const count = currentData.length;
+            const avgAmt = count > 0 ? totalAmt / count : 0;
+
+            // Find top brand
+            const brandSums = {};
+            currentData.forEach(d => {
+                brandSums[d.brand] = (brandSums[d.brand] || 0) + d.amount;
+            });
+
+            let topBrand = '-';
+            let topAmt = 0;
+            Object.entries(brandSums).forEach(([b, amt]) => {
+                if (amt > topAmt) {
+                    topAmt = amt;
+                    topBrand = b;
+                }
+            });
+
+            document.getElementById('kpi-total-amount').textContent = '₩' + totalAmt.toLocaleString();
+            document.getElementById('kpi-total-count').textContent = count.toLocaleString() + '건';
+            document.getElementById('kpi-avg-amount').textContent = '₩' + Math.round(avgAmt).toLocaleString();
+            document.getElementById('kpi-top-brand').textContent = topBrand;
+            document.getElementById('kpi-top-brand-amt').textContent = '₩' + topAmt.toLocaleString();
+
+            document.getElementById('filterCount').textContent = count.toLocaleString();
+            document.getElementById('filterAmount').textContent = '₩' + totalAmt.toLocaleString();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            if (currentData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="no-data">조건에 맞는 데이터가 없습니다.</td></tr>';
+                return;
+            }
+
+            const cardContainer = document.getElementById('cardViewContainer');
+
+            if (currentData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="no-data">조회된 정산 내역이 없습니다.</td></tr>';
+                if (cardContainer) cardContainer.innerHTML = '<div class="no-data">조회된 정산 내역이 없습니다.</div>';
+                return;
+            }
+
+            // Render Table Rows
+            tbody.innerHTML = currentData.map(d => {
+                const buyerClass = d.buyer.includes('홍콩') ? 'buyer-abw-hk' : 'buyer-abw';
+                return `
+                    <tr>
+                        <td><strong>${d.month}</strong></td>
+                        <td>${d.date || '-'}</td>
+                        <td><span class="buyer-badge ${buyerClass}">${d.buyer}</span></td>
+                        <td>${d.brand}</td>
+                        <td class="amount-cell">₩${d.amount.toLocaleString()}</td>
+                        <td style="color: var(--text-muted); font-size: 12px;">${d.filename}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Render Mobile Card Items
+            if (cardContainer) {
+                cardContainer.innerHTML = currentData.map(d => {
+                    const buyerClass = d.buyer.includes('홍콩') ? 'buyer-abw-hk' : 'buyer-abw';
+                    return `
+                        <div class="data-card-item">
+                            <div class="data-card-header">
+                                <span class="data-card-month">📅 ${d.month} ${d.date ? `(${d.date})` : ''}</span>
+                                <span class="buyer-badge ${buyerClass}">${d.buyer}</span>
+                            </div>
+                            <div class="data-card-body">
+                                <span class="data-card-brand">${d.brand}</span>
+                                <span class="data-card-amount">₩${d.amount.toLocaleString()}</span>
+                            </div>
+                            <div class="data-card-footer">
+                                <span>📄 ${d.filename}</span>
+                                <span>#${d.id}</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        // View Switching (Table vs Card for Mobile)
+        function switchView(mode) {
+            const tableContainer = document.getElementById('tableViewContainer');
+            const cardContainer = document.getElementById('cardViewContainer');
+            const btnTable = document.getElementById('viewBtnTable');
+            const btnCard = document.getElementById('viewBtnCard');
+            const scrollHint = document.getElementById('scrollHint');
+
+            if (mode === 'card') {
+                tableContainer.style.display = 'none';
+                cardContainer.style.display = 'flex';
+                btnCard.classList.add('active');
+                btnTable.classList.remove('active');
+                if (scrollHint) scrollHint.style.display = 'none';
+            } else {
+                tableContainer.style.display = 'block';
+                cardContainer.style.display = 'none';
+                btnTable.classList.add('active');
+                btnCard.classList.remove('active');
+                if (scrollHint && window.innerWidth <= 768) scrollHint.style.display = 'flex';
+            }
+        }
+
+        // Copy Share URL
+        function copyShareUrl() {
+            const url = window.location.href;
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(url).then(showToast).catch(() => fallbackCopy(url));
+            } else {
+                fallbackCopy(url);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast();
+        }
+
+        function showToast() {
+            const toast = document.getElementById('toast');
+            if (!toast) return;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        function setupCharts() {
+            // Month Chart
+            const ctxMonth = document.getElementById('monthChart').getContext('2d');
+            monthChartInst = new Chart(ctxMonth, {
+                type: 'bar',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ' ₩' + ctx.raw.toLocaleString() + '원'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                        y: { ticks: { color: '#94a3b8', callback: v => '₩' + (v/100000000).toFixed(1) + '억' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+
+            // Buyer Chart
+            const ctxBuyer = document.getElementById('buyerChart').getContext('2d');
+            buyerChartInst = new Chart(ctxBuyer, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: '#f8fafc', padding: 16 } },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => ' ' + ctx.label + ': ₩' + ctx.raw.toLocaleString() + '원'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            // Update Month Chart
+            const monthSums = {};
+            const monthsOrder = [...new Set(rawData.map(d => d.month))].sort();
+            monthsOrder.forEach(m => monthSums[m] = 0);
+
+            currentData.forEach(d => {
+                monthSums[d.month] = (monthSums[d.month] || 0) + d.amount;
+            });
+
+            monthChartInst.data = {
+                labels: Object.keys(monthSums),
+                datasets: [{
+                    label: '월별 정산 금액',
+                    data: Object.values(monthSums),
+                    backgroundColor: 'rgba(139, 92, 246, 0.7)',
+                    borderColor: '#8b5cf6',
+                    borderWidth: 1.5,
+                    borderRadius: 6
+                }]
+            };
+            monthChartInst.update();
+
+            // Update Buyer Chart
+            const buyerSums = {};
+            currentData.forEach(d => {
+                buyerSums[d.buyer] = (buyerSums[d.buyer] || 0) + d.amount;
+            });
+
+            buyerChartInst.data = {
+                labels: Object.keys(buyerSums),
+                datasets: [{
+                    data: Object.values(buyerSums),
+                    backgroundColor: [
+                        '#3b82f6',
+                        '#8b5cf6',
+                        '#ec4899',
+                        '#10b981'
+                    ]
+                }]
+            };
+            buyerChartInst.update();
+        }
+    </script>
+</body>
+</html>
