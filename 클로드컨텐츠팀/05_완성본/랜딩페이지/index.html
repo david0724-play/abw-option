@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 콘텐츠팀 만들기</title>
+<meta name="description" content="클로드 스킬 7가지로 나만의 콘텐츠팀 만들기 — 설치 명령, 쓰는 법, 부탁 문장을 DM으로 받아 보세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  /* ▼ 여기만 바꾸면 돼요: 인스타 아이디는 아래 <script>의 IG_ID */
+  :root{
+    --bg:#04100f; --bg2:#071c1a; --card:#0b2522cc; --line:#1d4a45;
+    --mint:#3ff2c4; --mint-2:#a6ffe8; --ember:#ff6a4d;
+    --text:#e9fffa; --muted:#8fb8b0;
+    --radius:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Noto Sans KR",system-ui,sans-serif; line-height:1.6;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px;position:relative}
+
+  /* ── 배경: 방사형 빛줄기 ── */
+  .rays{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  .rays::before{
+    content:"";position:absolute;left:50%;top:-30vh;width:220vmax;height:220vmax;
+    transform:translateX(-50%);
+    background:repeating-conic-gradient(from 0deg at 50% 50%,
+      #3ff2c40d 0deg 4deg, transparent 4deg 12deg);
+    -webkit-mask:radial-gradient(circle at 50% 50%,#000 0,#000 18%,transparent 42%);
+            mask:radial-gradient(circle at 50% 50%,#000 0,#000 18%,transparent 42%);
+    animation:spin 120s linear infinite;
+  }
+  .rays::after{
+    content:"";position:absolute;left:50%;top:-10vh;width:900px;height:700px;transform:translateX(-50%);
+    background:radial-gradient(closest-side,#1fd9a94d,transparent 70%);
+  }
+  @keyframes spin{to{transform:translateX(-50%) rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.rays::before{animation:none}*{transition:none!important}}
+
+  /* ── 상단 ── */
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+  .brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px}
+  .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--ember),#c93f26);box-shadow:0 6px 0 #7a2414, 0 10px 24px #ff6a4d55}
+  .mark svg{width:20px;height:20px}
+  .pill{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.08em;
+    color:var(--mint);border:1px solid var(--line);padding:5px 10px;border-radius:99px;background:#03141299}
+
+  /* ── 히어로 ── */
+  .hero{text-align:center;padding:42px 0 26px}
+  .count{font-family:"JetBrains Mono",monospace;color:var(--mint);font-size:13px;letter-spacing:.3em}
+  h1{
+    font-family:"Black Han Sans",sans-serif;font-weight:400;
+    font-size:clamp(40px,12vw,64px);line-height:1.08;margin:12px 0 16px;letter-spacing:-.01em;
+  }
+  h1 em{font-style:normal;color:var(--mint);text-shadow:0 0 28px #3ff2c488}
+  .lead{color:var(--muted);font-size:16px;max-width:30ch;margin:0 auto}
+  .lead b{color:var(--text)}
+
+  /* ── CTA 버튼 ── */
+  .cta{
+    display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+    margin:28px 0 10px;padding:20px 22px;border-radius:18px;
+    font-weight:900;font-size:19px;color:#022019;
+    background:linear-gradient(180deg,var(--mint-2),var(--mint));
+    box-shadow:0 8px 0 #12977a,0 18px 40px #3ff2c455;
+    transition:transform .12s, box-shadow .12s;
+  }
+  .cta:active{transform:translateY(6px);box-shadow:0 2px 0 #12977a,0 8px 20px #3ff2c455}
+  .cta svg{width:22px;height:22px}
+  .cta-note{text-align:center;color:var(--muted);font-size:13px}
+  .cta-note span{color:var(--mint)}
+
+  /* ── 받는 것 ── */
+  .gets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:34px 0 8px}
+  .get{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px 8px;text-align:center;
+    backdrop-filter:blur(6px)}
+  .get i{display:block;font-style:normal;font-size:22px}
+  .get b{display:block;font-size:13px;margin-top:6px}
+
+  /* ── 스킬 목록 ── */
+  section{padding:38px 0 8px}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mint);letter-spacing:.2em;text-transform:uppercase}
+  h2{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:30px;line-height:1.2;margin:6px 0 18px}
+  .skills{list-style:none;display:grid;gap:10px}
+  .skill{
+    display:grid;grid-template-columns:46px 1fr;gap:14px;align-items:center;
+    padding:14px 16px;border-radius:var(--radius);border:1px solid var(--line);
+    background:linear-gradient(120deg,#0d2b27cc,#07191799);position:relative;overflow:hidden;
+  }
+  .skill::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(100deg,transparent 40%,#3ff2c412 50%,transparent 60%);transform:translateX(-100%);transition:transform .8s}
+  .skill:hover::after{transform:translateX(100%)}
+  .num{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:15px;color:var(--mint);
+    width:46px;height:46px;border-radius:14px;display:grid;place-items:center;border:1px solid #2a6b62;background:#03141299}
+  .skill code{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:700;color:var(--text);word-break:break-all}
+  .skill p{color:var(--muted);font-size:14px;line-height:1.45}
+  .skill.star{border-color:#3ff2c477;box-shadow:inset 0 0 0 1px #3ff2c433,0 0 30px #3ff2c41a}
+  .badge{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:#022019;background:var(--mint);
+    padding:2px 8px;border-radius:99px}
+
+  /* ── 방법 ── */
+  .steps{counter-reset:s;display:grid;gap:12px}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step::before{counter-increment:s;content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;
+    display:grid;place-items:center;font-weight:900;font-size:14px;color:var(--ember);border:1.5px solid var(--ember)}
+  .step b{display:block}
+  .step span{color:var(--muted);font-size:14px}
+
+  /* ── 하단 ── */
+  .final{margin:44px 0 0;padding:28px 20px;border-radius:26px;text-align:center;
+    background:radial-gradient(120% 140% at 50% 0%,#145b4f,#071c1a 70%);border:1px solid #2a6b62}
+  .final h2{margin-bottom:6px}
+  .final p{color:var(--muted)}
+  footer{padding:30px 0 120px;text-align:center;color:#5d837c;font-size:12px}
+
+  /* ── 하단 고정 버튼 (모바일) ── */
+  .sticky{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,transparent,#04100fee 35%);transform:translateY(110%);transition:transform .25s;z-index:5}
+  .sticky.on{transform:none}
+  .sticky .cta{margin:0;max-width:528px;margin-inline:auto;padding:16px;font-size:17px}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
+  .reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="rays" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>
+      </span>
+      <span class="ig-name">@your_instagram_id</span>
+    </div>
+    <span class="pill">FREE GUIDE</span>
+  </header>
+
+  <div class="hero">
+    <div class="count">07 SKILLS</div>
+    <h1>클로드 안에<br><em>나만의 콘텐츠팀</em></h1>
+    <p class="lead">이 <b>7개 스킬</b>만 깔면 기획·리서치·디자인·영상까지 클로드가 같이 해요.</p>
+
+    <a class="cta ig-dm" href="#" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4 20-7z"/></svg>
+      DM으로 무료 가이드 받기
+    </a>
+    <p class="cta-note">팔로우 + <span>아무 댓글</span>만 남기면 보내 드려요</p>
+  </div>
+
+  <div class="gets reveal">
+    <div class="get"><i>⌨️</i><b>설치 명령</b></div>
+    <div class="get"><i>🧭</i><b>쓰는 법</b></div>
+    <div class="get"><i>📋</i><b>부탁 문장</b></div>
+  </div>
+
+  <section class="reveal">
+    <div class="eyebrow">What's inside</div>
+    <h2>역대급 스킬 7가지</h2>
+    <ul class="skills">
+      <li class="skill star"><span class="num">01</span><div><code>skill-creator</code><p>매일 하는 일을 스킬로 만들기</p></div><span class="badge">먼저!</span></li>
+      <li class="skill"><span class="num">02</span><div><code>Discord</code><p>밖에서 폰으로 지시하기</p></div></li>
+      <li class="skill"><span class="num">03</span><div><code>security-guidance</code><p>AI가 짠 코드 한 번 더 검사</p></div></li>
+      <li class="skill star"><span class="num">04</span><div><code>frontend-design</code><p>전문 디자이너가 만든 것 같은 화면</p></div><span class="badge">먼저!</span></li>
+      <li class="skill"><span class="num">05</span><div><code>claude-code-setup</code><p>나한테 맞는 자동화 추천</p></div></li>
+      <li class="skill"><span class="num">06</span><div><code>Playwright</code><p>브라우저 열고 직접 조사</p></div></li>
+      <li class="skill"><span class="num">07</span><div><code>Remotion</code><p>말로 영상 만들기</p></div></li>
+    </ul>
+  </section>
+
+  <section class="reveal">
+    <div class="eyebrow">How to get</div>
+    <h2>받는 방법, 딱 3단계</h2>
+    <div class="steps">
+      <div class="step"><div><b>인스타 팔로우</b><span>DM은 팔로워에게만 보낼 수 있어요</span></div></div>
+      <div class="step"><div><b>릴스에 아무 댓글</b><span>"좋아요", "ㄱㄱ" 한 글자도 OK</span></div></div>
+      <div class="step"><div><b>DM 확인</b><span>안 보이면 '메시지 요청함'을 열어 보세요</span></div></div>
+    </div>
+  </section>
+
+  <div class="final reveal">
+    <h2>뭐부터 깔지 모르겠다면?</h2>
+    <p>1번이랑 4번부터 써 보세요.<br>가이드에 순서대로 다 적어 뒀어요.</p>
+    <a class="cta ig-dm" href="#" target="_blank" rel="noopener">무료 가이드 받으러 가기 →</a>
+  </div>
+
+  <footer>© <span id="y"></span> <span class="ig-name">@your_instagram_id</span> · Made with Claude</footer>
+</div>
+
+<div class="sticky" id="sticky"><a class="cta ig-dm" href="#" target="_blank" rel="noopener">DM으로 무료 가이드 받기</a></div>
+
+<script>
+  // ▼ 내 인스타그램 아이디로 바꿔 주세요 (@ 빼고)
+  const IG_ID = "your_instagram_id";
+
+  document.querySelectorAll(".ig-dm").forEach(a => a.href = "https://ig.me/m/" + IG_ID);
+  document.querySelectorAll(".ig-name").forEach(s => s.textContent = "@" + IG_ID);
+  document.getElementById("y").textContent = new Date().getFullYear();
+
+  const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add("in")), {threshold:.15});
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  const hero = document.querySelector(".hero .cta"), sticky = document.getElementById("sticky");
+  new IntersectionObserver(([e]) => sticky.classList.toggle("on", !e.isIntersecting)).observe(hero);
+</script>
+</body>
+</html>
